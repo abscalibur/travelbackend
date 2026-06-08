@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Event Discovery</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="{{ url_for('web_static', path='css/app.css') }}?v={{ app_version }}-web">
+  </head>
+  <body data-api-prefix="{{ api_prefix }}">
+    <script id="app-config" type="application/json">
+      {{ {
+        "apiPrefix": api_prefix,
+        "appName": app_name,
+        "appVersion": app_version,
+        "categories": categories,
+        "eventStatuses": event_statuses,
+        "interactionTypes": interaction_types,
+        "reportReasons": report_reasons,
+        "seedAccounts": seed_accounts
+      } | tojson }}
+    </script>
+
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Event Discovery</p>
+        <h1>Local Events Console</h1>
+      </div>
+      <nav class="nav-tabs" aria-label="Primary">
+        <button class="tab-button is-active" data-view-target="discover">Discover</button>
+        <button class="tab-button" data-view-target="account">Account</button>
+        <button class="tab-button" data-view-target="organizer">Organizer</button>
+        <button class="tab-button" data-view-target="admin">Admin</button>
+      </nav>
+      <div class="session">
+        <span id="sessionLabel">Signed out</span>
+        <button class="ghost" id="logoutButton" type="button" hidden>Log out</button>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <aside class="sidebar" aria-label="Session">
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Sign In</h2>
+          </div>
+          <form id="loginForm" class="stack">
+            <label>
+              Email
+              <input name="email" type="email" autocomplete="email" required>
+            </label>
+            <label>
+              Password
+              <input name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <button class="primary" type="submit">Sign in</button>
+          </form>
+          <div class="seed-grid" id="seedAccounts"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Register</h2>
+          </div>
+          <form id="registerForm" class="stack">
+            <label>
+              Full name
+              <input name="full_name" type="text" autocomplete="name">
+            </label>
+            <label>
+              Email
+              <input name="email" type="email" autocomplete="email" required>
+            </label>
+            <label>
+              Password
+              <input name="password" type="password" minlength="8" autocomplete="new-password" required>
+            </label>
+            <button type="submit">Create account</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Status</h2>
+          </div>
+          <pre id="statusBox" class="status-box">Ready</pre>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <section id="discoverView" class="view is-active">
+          <div class="toolbar">
+            <form id="nearbyForm" class="filter-grid">
+              <label>
+                Latitude
+                <input name="latitude" type="number" step="0.000001" min="-90" max="90" value="12.9352" required>
+              </label>
+              <label>
+                Longitude
+                <input name="longitude" type="number" step="0.000001" min="-180" max="180" value="77.6245" required>
+              </label>
+              <label>
+                Radius km
+                <input name="radius_km" type="number" step="1" min="1" max="50" value="10" required>
+              </label>
+              <label>
+                Category
+                <select name="category">
+                  <option value="">All</option>
+                  {% for category in categories %}
+                  <option value="{{ category }}">{{ category }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <button class="primary" type="submit">Search</button>
+              <button id="mapMarkersButton" type="button">Markers</button>
+              <button id="searchAreaButton" type="button">Area</button>
+            </form>
+          </div>
+
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Nearby Events</h2>
+                <span id="eventCount" class="badge">0</span>
+              </div>
+              <div id="eventsList" class="event-list empty-state">No events loaded</div>
+            </section>
+
+            <section class="panel detail-panel">
+              <div class="panel-heading">
+                <h2>Event Detail</h2>
+              </div>
+              <div id="eventDetail" class="empty-state">Select an event</div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <h2>Map Markers</h2>
+              <span id="markerCount" class="badge">0</span>
+            </div>
+            <div id="markerList" class="marker-list empty-state">No markers loaded</div>
+          </section>
+        </section>
+
+        <section id="accountView" class="view">
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Profile</h2>
+              </div>
+              <form id="profileForm" class="stack">
+                <label>
+                  Full name
+                  <input name="full_name" type="text" autocomplete="name">
+                </label>
+                <label>
+                  Avatar URL
+                  <input name="avatar_url" type="url">
+                </label>
+                <button class="primary" type="submit">Update profile</button>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Favorites</h2>
+                <button id="loadFavoritesButton" type="button">Refresh</button>
+              </div>
+              <div id="favoritesList" class="event-list empty-state">No favorites loaded</div>
+            </section>
+          </div>
+        </section>
+
+        <section id="organizerView" class="view">
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Organizer Profile</h2>
+                <button id="loadOrganizerButton" type="button">Load</button>
+              </div>
+              <form id="organizerForm" class="stack">
+                <label>
+                  Display name
+                  <input name="display_name" type="text" minlength="2" value="Neon Events">
+                </label>
+                <label>
+                  Bio
+                  <textarea name="bio" rows="3">Curated local events.</textarea>
+                </label>
+                <label>
+                  Contact email
+                  <input name="contact_email" type="email" value="events@example.com">
+                </label>
+                <label>
+                  Website URL
+                  <input name="website_url" type="url" placeholder="https://example.com">
+                </label>
+                <button class="primary" type="submit">Create profile</button>
+              </form>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Submit Event</h2>
+                <button id="fillEventButton" type="button">Fill sample</button>
+              </div>
+              <form id="eventForm" class="event-form">
+                <label>
+                  Name
+                  <input name="name" type="text" minlength="3" required>
+                </label>
+                <label>
+                  Category
+                  <select name="category" required>
+                    {% for category in categories %}
+                    <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label class="wide">
+                  Short description
+                  <input name="short_description" type="text" maxlength="255">
+                </label>
+                <label class="wide">
+                  Description
+                  <textarea name="description" rows="4" minlength="20" required></textarea>
+                </label>
+                <label>
+                  Start
+                  <input name="start_at" type="datetime-local" required>
+                </label>
+                <label>
+                  End
+                  <input name="end_at" type="datetime-local" required>
+                </label>
+                <label>
+                  Timezone
+                  <input name="timezone" type="text" value="Asia/Kolkata" required>
+                </label>
+                <label>
+                  Venue
+                  <input name="venue_name" type="text" required>
+                </label>
+                <label class="wide">
+                  Address
+                  <input name="address_line" type="text" required>
+                </label>
+                <label>
+                  City
+                  <input name="city" type="text" value="Bangalore" required>
+                </label>
+                <label>
+                  State
+                  <input name="state" type="text" value="Karnataka">
+                </label>
+                <label>
+                  Country
+                  <input name="country" type="text" value="India" required>
+                </label>
+                <label>
+                  Postal code
+                  <input name="postal_code" type="text" value="560038">
+                </label>
+                <label>
+                  Latitude
+                  <input name="latitude" type="number" step="0.000001" min="-90" max="90" value="12.9368" required>
+                </label>
+                <label>
+                  Longitude
+                  <input name="longitude" type="number" step="0.000001" min="-180" max="180" value="77.6268" required>
+                </label>
+                <label class="wide inline-field">
+                  Poster URL
+                  <input name="poster_url" type="url" required>
+                  <button id="posterUrlButton" type="button">Generate</button>
+                </label>
+                <label>
+                  Entry fee
+                  <input name="entry_fee" type="number" min="0" step="0.01" value="799">
+                </label>
+                <label>
+                  Currency
+                  <input name="currency" type="text" maxlength="3" value="INR">
+                </label>
+                <label>
+                  Minimum age
+                  <input name="min_age" type="number" min="0" max="100" value="21">
+                </label>
+                <label>
+                  Capacity
+                  <input name="capacity" type="number" min="1" value="150">
+                </label>
+                <label class="wide">
+                  Tags
+                  <input name="tags" type="text" placeholder="DJ, rooftop, nightlife">
+                </label>
+                <div class="form-actions wide">
+                  <button class="primary" type="submit">Submit event</button>
+                  <button id="patchEventButton" type="button">Patch selected</button>
+                  <button id="cancelEventButton" type="button">Cancel selected</button>
+                  <button id="deleteEventButton" class="danger" type="button">Delete selected</button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </section>
+
+        <section id="adminView" class="view">
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Stats</h2>
+                <button id="loadStatsButton" type="button">Load</button>
+              </div>
+              <div id="statsGrid" class="stats-grid empty-state">No stats loaded</div>
+            </section>
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Review Queue</h2>
+                <select id="adminStatusFilter">
+                  <option value="pending_review">pending_review</option>
+                  <option value="">all</option>
+                  {% for status in event_statuses %}
+                  <option value="{{ status }}">{{ status }}</option>
+                  {% endfor %}
+                </select>
+                <button id="loadAdminEventsButton" type="button">Load</button>
+              </div>
+              <div id="adminEventsList" class="event-list empty-state">No events loaded</div>
+            </section>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="{{ url_for('web_static', path='js/app.js') }}?v={{ app_version }}-web" defer></script>
+  </body>
+</html>

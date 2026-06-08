@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1280" viewBox="0 0 960 1280" role="img" aria-label="Event poster placeholder">
+  <defs>
+    <linearGradient id="poster-bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#136f63"/>
+      <stop offset="0.58" stop-color="#315c8f"/>
+      <stop offset="1" stop-color="#f2c94c"/>
+    </linearGradient>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M64 0H0v64" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="1280" fill="url(#poster-bg)"/>
+  <rect width="960" height="1280" fill="url(#grid)"/>
+  <rect x="84" y="120" width="792" height="1040" rx="28" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="8"/>
+  <circle cx="480" cy="430" r="128" fill="rgba(255,255,255,0.24)"/>
+  <path d="M328 724h304M328 796h304M328 868h204" stroke="#fff" stroke-width="32" stroke-linecap="round"/>
+</svg>
