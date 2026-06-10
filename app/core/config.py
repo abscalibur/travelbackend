@@ -27,7 +27,7 @@ class Settings(BaseSettings):
 
     default_radius_km: float = Field(default=10, alias="DEFAULT_RADIUS_KM")
     max_radius_km: float = Field(default=50, alias="MAX_RADIUS_KM")
-    cors_origins: str = Field(default="http://localhost:3000,http://localhost:5173", alias="CORS_ORIGINS")
+    cors_origins: str = Field(default="*", alias="CORS_ORIGINS")
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
